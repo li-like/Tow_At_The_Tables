@@ -35,6 +35,7 @@ urlpatterns = [
     path("meal-sessions/<int:session_id>/complete", views.CompleteSessionView.as_view(), name="v2-session-complete"),
 
     path("spaces/<int:space_id>/records", views.RecordListView.as_view(), name="v2-records"),
+    path("records/<int:record_id>", views.RecordDetailView.as_view(), name="v2-record-detail"),
     path("spaces/<int:space_id>/preferences/me", views.PreferenceView.as_view(), name="v2-preference-me"),
     path("media-assets", views.MediaAssetCreateView.as_view(), name="v2-media-assets"),
 ]

@@ -192,6 +192,45 @@ class V2ApiTestCase(APITestCase):
         self.assertEqual(len(records.data), 1)
         self.assertEqual(MealRecord.objects.filter(space_id=space["id"]).count(), 1)
 
+    def test_record_rating_can_be_updated_afterwards(self):
+        payload = self.register("rating@example.com", "评委")
+        self.authorize(payload["token"])
+        space = self.create_space("评分小餐桌")
+        dish = self.client.get(f"/api/v2/spaces/{space['id']}/menus").data[0]["sections"][0]["dishes"][0]
+        session = self.client.post(
+            f"/api/v2/spaces/{space['id']}/meal-sessions",
+            {"title": "今晚一起吃", "meal_type": "dinner", "scheduled_for": timezone.now().isoformat()},
+            format="json",
+        )
+        self.client.post(f"/api/v2/meal-sessions/{session.data['id']}/choices", {"dish": dish["id"]}, format="json")
+        self.client.post(f"/api/v2/meal-sessions/{session.data['id']}/confirm", {}, format="json")
+        completed = self.client.post(f"/api/v2/meal-sessions/{session.data['id']}/complete", {}, format="json")
+        self.assertEqual(completed.status_code, 201, completed.data)
+        self.assertIsNone(completed.data["rating"])
+        record_id = completed.data["id"]
+
+        rated = self.client.patch(f"/api/v2/records/{record_id}", {"rating": 4}, format="json")
+        self.assertEqual(rated.status_code, 200, rated.data)
+        self.assertEqual(rated.data["rating"], 4)
+        self.assertEqual(MealRecord.objects.get(pk=record_id).rating, 4)
+
+        cleared = self.client.patch(f"/api/v2/records/{record_id}", {"rating": None}, format="json")
+        self.assertEqual(cleared.status_code, 200, cleared.data)
+        self.assertIsNone(cleared.data["rating"])
+
+        noted = self.client.patch(f"/api/v2/records/{record_id}", {"note": "补一句小记", "rating": 5}, format="json")
+        self.assertEqual(noted.status_code, 200, noted.data)
+        self.assertEqual(noted.data["note"], "补一句小记")
+
+        for invalid in [0, 6, "五星", 4.5]:
+            self.assertEqual(self.client.patch(f"/api/v2/records/{record_id}", {"rating": invalid}, format="json").status_code, 400, invalid)
+        self.assertEqual(self.client.patch(f"/api/v2/records/{record_id}", {}, format="json").status_code, 400)
+
+        self.client.credentials()
+        outsider = self.register("outsider@example.com", "路人")
+        self.authorize(outsider["token"])
+        self.assertEqual(self.client.patch(f"/api/v2/records/{record_id}", {"rating": 1}, format="json").status_code, 404)
+
     def test_only_one_active_session_and_duplicate_choices_are_rejected(self):
         payload = self.register("concurrency@example.com", "一起选")
         self.authorize(payload["token"])

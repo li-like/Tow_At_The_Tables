@@ -84,7 +84,13 @@ export const store = {
     state.meal_sessions = (await api.mealSessions(state.current_space.id)).filter(item => item.status !== 'completed')
   },
   async refreshMenus() { state.menus = await api.menus(state.current_space.id) },
-  async refreshRecords() { state.records = await api.records(state.current_space.id, { page_size: 30 }) },
+  async refreshRecords() { state.records = await api.records(state.current_space.id, { page_size: 100 }) },
+  async rateRecord(recordId, rating) {
+    const updated = await api.updateRecord(recordId, { rating })
+    const index = state.records.findIndex((item) => item.id === recordId)
+    if (index >= 0) state.records[index] = { ...state.records[index], ...updated }
+    return updated
+  },
   async saveAppearance(data) {
     state.appearance = await api.updateAppearance(state.current_space.id, data)
     return state.appearance

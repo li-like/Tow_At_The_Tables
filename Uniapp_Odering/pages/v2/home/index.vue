@@ -19,7 +19,7 @@
         <view class="content-shell">
           <TodayPanel v-if="activeTab === 'today'" :session="activeSession" :menus="menus" :members="members" :home-title="appearance.home_title" @choose="chooseDish" @create-session="createSession" @confirm="confirmSession" @start="startSession" @complete="completeSession" />
           <MenuPanel v-else-if="activeTab === 'menu'" :menus="menus" :default-image-style="appearance.menu_image_style" @add="editDish" @edit-dish="editExistingDish" @refresh="refreshMenus" />
-          <RecordsPanel v-else-if="activeTab === 'records'" :records="records" @refresh="refreshRecords" />
+          <RecordsPanel v-else-if="activeTab === 'records'" :records="records" @refresh="refreshRecords" @rate="rateRecord" />
           <UsPanel v-else :space="space" :members="members" :user="appState.user" @invite="invite" @customize="customize" @logout="logout" />
         </view>
       </scroll-view>
@@ -86,6 +86,12 @@ function completeSession() { memoryOpen.value = true }
 async function finishSession(memory) { completing.value=true;try { await api.complete(activeSession.value.id, memory);memoryOpen.value=false;await store.refreshToday();await store.refreshRecords();uni.showToast({title:'这顿饭已收藏',icon:'success'}) } catch (error) { toast(error) } finally { completing.value=false } }
 async function refreshMenus() { try { await store.refreshMenus() } catch (error) { toast(error) } }
 async function refreshRecords() { try { await store.refreshRecords() } catch (error) { toast(error) } }
+async function rateRecord(record, rating) {
+  try {
+    await store.rateRecord(record.id, rating)
+    uni.showToast({ title: rating ? `已保存 ${rating} 星` : '已取消评分', icon: 'none' })
+  } catch (error) { toast(error) }
+}
 function editDish(menu) {
   if (!menu.primary_section_id) return uni.showToast({ title: '请先为菜单创建栏目', icon: 'none' })
   uni.navigateTo({ url: `/pages/v2/dish/edit?section_id=${menu.primary_section_id}` })
@@ -105,7 +111,7 @@ onMounted(init)
 </script>
 
 <style scoped>
-.app-page{height:100vh;background:var(--color-bg);color:var(--color-text);position:relative;overflow:hidden}.background-layer{position:absolute;inset:0;background-image:var(--page-background-image);background-size:cover;background-position:center;opacity:.72}.topbar{position:relative;z-index:5;background:rgba(255,252,247,.83);border-bottom:1px solid rgba(47,41,37,.07);backdrop-filter:blur(14px)}.topbar-inner{height:67px;max-width:920px;margin:0 auto;padding:0 18px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box}.eyebrow{display:block;font-size:9px;letter-spacing:2px;color:var(--color-primary);font-weight:800}.space-name{display:block;font-family:Georgia,'Songti SC',serif;font-size:20px;font-weight:700;margin-top:3px}.top-actions{display:flex;align-items:center;gap:10px}.couple-stack{display:flex}.couple-stack :deep(.avatar-wrap)+:deep(.avatar-wrap){margin-left:-8px}.round-button{width:36px;height:36px;padding:0;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center}.round-button::after{border:1px solid rgba(47,41,37,.1)}.settings-icon{width:17px;height:17px;border:2px solid var(--color-muted);border-radius:50%;box-sizing:border-box;position:relative}.settings-icon view{position:absolute;width:5px;height:5px;border:2px solid var(--color-muted);border-radius:50%;left:4px;top:4px;box-sizing:border-box}.settings-icon:before,.settings-icon:after{content:'';position:absolute;background:var(--color-muted);width:3px;height:21px;left:5px;top:-4px;transform:rotate(45deg)}.settings-icon:after{transform:rotate(-45deg)}
+.app-page{height:100vh;background:var(--color-bg);color:var(--color-text);position:relative;overflow:hidden}.background-layer{position:absolute;inset:0;background-image:var(--page-background-image);background-size:cover;background-position:center;opacity:.72}.topbar{position:relative;z-index:5;background:rgba(255,252,247,.83);border-bottom:1px solid rgba(47,41,37,.07);backdrop-filter:blur(14px)}.topbar-inner{height:67px;max-width:920px;margin:0 auto;padding:0 18px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box}.eyebrow{display:block;font-size:9px;letter-spacing:2px;color:var(--color-primary);font-weight:800}.space-name{display:block;font-family:Georgia,'Songti SC',serif;font-size:20px;font-weight:700;margin-top:3px}.top-actions{display:flex;align-items:center;gap:10px}.couple-stack{display:flex}.couple-stack .avatar-wrap+.avatar-wrap{margin-left:-8px}.round-button{width:36px;height:36px;padding:0;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center}.round-button::after{border:1px solid rgba(47,41,37,.1)}.settings-icon{width:17px;height:17px;border:2px solid var(--color-muted);border-radius:50%;box-sizing:border-box;position:relative}.settings-icon view{position:absolute;width:5px;height:5px;border:2px solid var(--color-muted);border-radius:50%;left:4px;top:4px;box-sizing:border-box}.settings-icon:before,.settings-icon:after{content:'';position:absolute;background:var(--color-muted);width:3px;height:21px;left:5px;top:-4px;transform:rotate(45deg)}.settings-icon:after{transform:rotate(-45deg)}
 .content-scroll{position:relative;z-index:2;height:calc(100vh - 67px - env(safe-area-inset-top));box-sizing:border-box}.content-shell{max-width:920px;margin:0 auto;padding:22px 16px calc(92px + env(safe-area-inset-bottom));box-sizing:border-box}.loading-screen{height:100%;position:relative;z-index:3;display:flex;flex-direction:column;gap:13px;align-items:center;justify-content:center;color:var(--color-muted);font-size:13px}.loader{width:30px;height:30px;border:3px solid rgba(127,155,120,.22);border-top-color:#7F9B78;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .topbar{background:var(--color-surface);color:var(--color-text);border-bottom-color:var(--color-muted)}.round-button::after{border-color:var(--color-muted)}
 @media(min-width:760px){.content-shell{padding:30px 22px 105px}.topbar-inner{padding:0 22px}}
