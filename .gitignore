@@ -54,3 +54,6 @@ unpackage/
 *.tmp
 *.temp
 .cache/
+
+# 本地虚拟环境
+.venv/

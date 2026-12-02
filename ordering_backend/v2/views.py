@@ -471,6 +471,32 @@ class RecordListView(APIView):
         return Response(MealRecordSerializer(records, many=True).data)
 
 
+class RecordDetailView(APIView):
+    def patch(self, request, record_id):
+        record = get_object_or_404(
+            MealRecord.objects.select_related("session", "completed_by__account").prefetch_related("items"),
+            pk=record_id,
+        )
+        get_membership(request.user, record.space_id)
+        update_fields = []
+        if "rating" in request.data:
+            rating = request.data.get("rating")
+            if rating is not None and (not isinstance(rating, int) or not 1 <= rating <= 5):
+                raise ValidationError({"rating": "评分必须为 1 到 5 的整数"})
+            record.rating = rating
+            update_fields.append("rating")
+        if "note" in request.data:
+            note = str(request.data.get("note") or "").strip()
+            if len(note) > 500:
+                raise ValidationError({"note": "小记不能超过 500 字"})
+            record.note = note
+            update_fields.append("note")
+        if not update_fields:
+            raise ValidationError("没有需要更新的内容")
+        record.save(update_fields=update_fields)
+        return Response(MealRecordSerializer(record).data)
+
+
 class PreferenceView(APIView):
     def get_object(self, request, space_id):
         membership = get_membership(request.user, space_id)

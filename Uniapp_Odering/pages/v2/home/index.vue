@@ -19,7 +19,7 @@
         <view class="content-shell">
           <TodayPanel v-if="activeTab === 'today'" :session="activeSession" :menus="menus" :members="members" :home-title="appearance.home_title" @choose="chooseDish" @create-session="createSession" @confirm="confirmSession" @start="startSession" @complete="completeSession" />
           <MenuPanel v-else-if="activeTab === 'menu'" :menus="menus" :default-image-style="appearance.menu_image_style" @add="editDish" @edit-dish="editExistingDish" @refresh="refreshMenus" />
-          <RecordsPanel v-else-if="activeTab === 'records'" :records="records" @refresh="refreshRecords" />
+          <RecordsPanel v-else-if="activeTab === 'records'" :records="records" @refresh="refreshRecords" @rate="rateRecord" />
           <UsPanel v-else :space="space" :members="members" :user="appState.user" @invite="invite" @customize="customize" @logout="logout" />
         </view>
       </scroll-view>
@@ -86,6 +86,12 @@ function completeSession() { memoryOpen.value = true }
 async function finishSession(memory) { completing.value=true;try { await api.complete(activeSession.value.id, memory);memoryOpen.value=false;await store.refreshToday();await store.refreshRecords();uni.showToast({title:'这顿饭已收藏',icon:'success'}) } catch (error) { toast(error) } finally { completing.value=false } }
 async function refreshMenus() { try { await store.refreshMenus() } catch (error) { toast(error) } }
 async function refreshRecords() { try { await store.refreshRecords() } catch (error) { toast(error) } }
+async function rateRecord(record, rating) {
+  try {
+    await store.rateRecord(record.id, rating)
+    uni.showToast({ title: rating ? `已保存 ${rating} 星` : '已取消评分', icon: 'none' })
+  } catch (error) { toast(error) }
+}
 function editDish(menu) {
   if (!menu.primary_section_id) return uni.showToast({ title: '请先为菜单创建栏目', icon: 'none' })
   uni.navigateTo({ url: `/pages/v2/dish/edit?section_id=${menu.primary_section_id}` })
